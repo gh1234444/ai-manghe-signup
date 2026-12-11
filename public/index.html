@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>成都 AI 盲盒饭局 · 六个陌生人，一张桌子</title>
+<meta name="description" content="用 AI 把六个互不相识的人按想聊的话题配到同一张桌子上，在成都的清吧里，卖一场有结构、有规则、有退路的陌生人社交。">
+<style>
+  :root{
+    --bg:#14100d; --bg2:#1d1712; --card:#241c15; --line:#3a2d20;
+    --text:#f3e9dc; --muted:#b8a58e; --amber:#f0a840; --amber2:#ffcf7d;
+    --green:#9fd08a; --red:#e88a7a; --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:680px;margin:0 auto;padding:0 20px}
+  /* Hero */
+  .hero{position:relative;padding:64px 0 44px;text-align:center;overflow:hidden;
+    background:radial-gradient(600px 320px at 50% -60px,rgba(240,168,64,.28),transparent 70%),linear-gradient(180deg,#1d150e,var(--bg))}
+  .hero .kicker{display:inline-block;font-size:13px;letter-spacing:.35em;color:var(--amber);border:1px solid var(--line);border-radius:999px;padding:5px 16px 5px 20px;margin-bottom:22px;background:rgba(36,28,21,.6)}
+  .hero h1{font-size:40px;line-height:1.25;font-weight:800;letter-spacing:.01em}
+  .hero h1 .hl{color:var(--amber)}
+  .hero .sub{margin:18px auto 0;max-width:520px;color:var(--muted);font-size:16px}
+  .hero .meta{margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .hero .meta span{font-size:13px;color:var(--amber2);background:rgba(240,168,64,.1);border:1px solid rgba(240,168,64,.35);padding:5px 14px;border-radius:999px}
+  .cta{display:inline-block;margin-top:32px;background:linear-gradient(135deg,var(--amber),#d98a24);color:#241505;font-weight:800;font-size:18px;text-decoration:none;padding:15px 46px;border-radius:999px;box-shadow:0 8px 28px rgba(240,168,64,.35);transition:transform .15s}
+  .cta:active{transform:scale(.97)}
+  .hero .note{margin-top:14px;font-size:13px;color:var(--muted)}
+  section{padding:40px 0 8px}
+  h2{font-size:24px;font-weight:800;margin-bottom:6px}
+  h2 .bar{display:inline-block;width:4px;height:20px;background:var(--amber);border-radius:2px;margin-right:10px;vertical-align:-3px}
+  .lead{color:var(--muted);font-size:15px;margin-bottom:20px}
+  /* 步骤 */
+  .steps{display:grid;gap:12px}
+  .step{display:flex;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .step .num{flex:none;width:36px;height:36px;border-radius:50%;background:rgba(240,168,64,.15);color:var(--amber);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:16px}
+  .step h3{font-size:17px;margin-bottom:3px}
+  .step p{color:var(--muted);font-size:14.5px}
+  /* 桌型价格 */
+  .tables{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:520px){.tables{grid-template-columns:1fr}}
+  .tcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .tcard .price{font-size:30px;font-weight:800;color:var(--amber)}
+  .tcard .price small{font-size:14px;color:var(--muted);font-weight:400}
+  .tcard h3{font-size:16px;margin:4px 0 8px}
+  .tcard p{color:var(--muted);font-size:14px}
+  .types{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap}
+  .types span{background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:7px 16px;font-size:14px}
+  /* 安全 */
+  .safe{background:linear-gradient(160deg,#221a12,var(--card));border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .safe li{list-style:none;padding:9px 0 9px 30px;position:relative;font-size:15px;border-bottom:1px dashed var(--line)}
+  .safe li:last-child{border-bottom:none}
+  .safe li::before{content:"✓";position:absolute;left:2px;color:var(--green);font-weight:800}
+  .safe li b{color:var(--amber2)}
+  /* FAQ */
+  details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:10px}
+  summary{cursor:pointer;font-weight:700;font-size:15.5px;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";float:right;color:var(--amber);font-size:20px;line-height:1}
+  details[open] summary::after{content:"–"}
+  details p{color:var(--muted);font-size:14.5px;margin-top:10px}
+  /* 表单 */
+  .form-card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px 22px;margin-bottom:16px}
+  .field{margin-bottom:20px}
+  .field label{display:block;font-weight:700;font-size:15px;margin-bottom:8px}
+  .field label .req{color:var(--amber)}
+  .field label .opt{color:var(--muted);font-weight:400;font-size:13px}
+  .field .hint{font-size:13px;color:var(--muted);margin-top:6px}
+  .field input[type=text],.field input[type=tel],.field select,.field textarea{
+    width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:12px;color:var(--text);
+    font-size:16px;padding:13px 14px;outline:none;font-family:inherit}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--amber)}
+  .field textarea{resize:vertical;min-height:56px}
+  .chips{display:flex;gap:9px;flex-wrap:wrap}
+  .chips label{font-weight:400;margin:0;cursor:pointer}
+  .chips input{display:none}
+  .chips .chip{display:inline-block;padding:9px 18px;border:1px solid var(--line);border-radius:999px;font-size:15px;background:var(--bg2);transition:all .12s}
+  .chips input:checked + .chip{background:var(--amber);color:#241505;border-color:var(--amber);font-weight:700}
+  .counter{text-align:right;font-size:12px;color:var(--muted);margin-top:4px}
+  .submit{width:100%;background:linear-gradient(135deg,var(--amber),#d98a24);color:#241505;border:none;font-weight:800;font-size:18px;padding:16px;border-radius:999px;cursor:pointer;box-shadow:0 8px 28px rgba(240,168,64,.3)}
+  .submit:disabled{opacity:.55}
+  .form-err{display:none;background:rgba(232,138,122,.12);border:1px solid rgba(232,138,122,.5);color:var(--red);border-radius:12px;padding:12px 16px;font-size:14.5px;margin-bottom:16px}
+  .privacy{font-size:13px;color:var(--muted);margin-top:14px;text-align:center}
+  /* 成功 */
+  .success{display:none;text-align:center;padding:20px 6px}
+  .success .big{font-size:52px}
+  .success h3{font-size:22px;margin:10px 0 8px}
+  .success p{color:var(--muted);font-size:15px;max-width:440px;margin:0 auto 8px}
+  footer{padding:36px 0 48px;text-align:center;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">成都 · AI 盲盒饭局</div>
+    <h1>六个陌生人<br>一张<span class="hl">为你配的</span>桌子</h1>
+    <p class="sub">用 AI 把六个互不相识的人，按「想聊的话题」和「想认识的人」配到同一张桌子上。在成都的清吧里，以一顿酒的价格，参加一场有结构、有规则、有退路的陌生人社交。</p>
+    <div class="meta">
+      <span>一桌六人</span><span>含一杯酒</span><span>两小时</span><span>双向互选才加微信</span>
+    </div>
+    <a class="cta" href="#signup">报名占个座</a>
+    <p class="note">下一场时间与地点，报名后由组织者通知确认</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section>
+    <h2><span class="bar"></span>怎么玩</h2>
+    <p class="lead">不是相亲局，也不是几十人的大活动。六个人，是能真正说上话的上限。</p>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><div><h3>填一张问卷</h3><p>九十秒填完。最重要的是那一题：你最想聊的一个话题。配桌、问题卡、人物图鉴都靠它。</p></div></div>
+      <div class="step"><div class="num">2</div><div><h3>AI 配桌</h3><p>按性别比例、年龄跨度、话题分散和你的回避项，把六个聊得来的人配到一桌。不是随机分配，是设计过的。</p></div></div>
+      <div class="step"><div class="num">3</div><div><h3>收到人物图鉴</h3><p>活动前一天 20 点，你会收到同桌五个人的一句话图鉴。不写履历，只写状态，给你一个可以接的话头。</p></div></div>
+      <div class="step"><div class="num">4</div><div><h3>现场两小时</h3><p>身份卡、问题卡、骰子帮你开口。抽到不想答的卡，翻面跳过，不需要解释。到点自然散场。</p></div></div>
+      <div class="step"><div class="num">5</div><div><h3>散场互选</h3><p>散场后勾选「想再联系的人」，双向选中才互相推送微信。没被选中的人不会收到任何通知。</p></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="bar"></span>桌型与价格</h2>
+    <p class="lead">票价含一杯指定酒水（可换无酒精饮品），加酒自付。场地为清吧或小酒馆靠里的卡座，标准是「能听见对面说话」。</p>
+    <div class="tables">
+      <div class="tcard">
+        <div class="price">¥78<small> / 位</small></div>
+        <h3>工作日场</h3>
+        <p>晚上 19:30–21:30 或 20:00–22:00，两小时。下班后来喝一杯，聊完正好回家。</p>
+      </div>
+      <div class="tcard">
+        <div class="price">¥108<small> / 位</small></div>
+        <h3>周末场</h3>
+        <p>周末晚场，同样两小时、含一杯酒。节奏更松，适合第一次来的人。</p>
+      </div>
+    </div>
+    <div class="types">
+      <span>男女各半桌</span><span>三男三女桌</span><span>全女生桌</span>
+    </div>
+    <p class="lead" style="margin-top:14px">报名时选你想参加的桌型，配桌时按你的选择和比例规则安排。女生名额确认后才放开男生名额，宁可不卖满，也不失衡。</p>
+  </section>
+
+  <section>
+    <h2><span class="bar"></span>女性友好与安全规则</h2>
+    <p class="lead">这几条是硬规则，不是宣传语。</p>
+    <ul class="safe">
+      <li><b>不劝酒。</b>票价含一杯，加酒自付自愿，含的酒水可换无酒精饮品。</li>
+      <li><b>不适即离场。</b>任何人随时可以结束离场，不需要理由，费用可换一场。</li>
+      <li><b>组织者全程在场但不入桌。</b>只处理突发，不参与聊天，散场确认每个人怎么回去。</li>
+      <li><b>双向互选才推微信。</b>加微信从义务变成双方意愿，没被选中不会收到通知。</li>
+      <li><b>图鉴脱敏。</b>不出现真实姓名、公司和联系方式，只有一句话状态。</li>
+      <li><b>每周固定一场全女生桌。</b>不与其他场次混排。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="bar"></span>常见问题</h2>
+    <p class="lead"></p>
+    <details><summary>这是相亲局吗？</summary><p>不是。没有配对环节，没有目的性流程，就是六个聊得来的人喝一杯。散场互选想再联系谁，完全由你决定，选朋友、选同行、选聊得来的人都可以。</p></details>
+    <details><summary>我社恐，去了说不上话怎么办？</summary><p>这正是问题卡和骰子存在的意义：不用自己找话题，抽卡回答就行；不想答的翻面跳过。身份卡上写着每个人的「本周状态」，开口有现成的材料。</p></details>
+    <details><summary>具体在哪家清吧、哪天办？</summary><p>场次按报名情况排期，地点选成都清吧或小酒馆靠里的卡座。报名后组织者会联系你确认下一场的时间和地点，活动前一天 20 点统一发图鉴和地址。</p></details>
+    <details><summary>报名后要马上付钱吗？</summary><p>先报名占座，组织者确认场次和桌型后再通知付款。配不上合适的桌，可以换一场或取消。</p></details>
+    <details><summary>我的信息会被公开吗？</summary><p>不会。问卷只用于配桌，图鉴一律脱敏；手机号仅组织者可见，用于确认场次；微信号选填，只在双向互选成功后才交换。</p></details>
+    <details><summary>可以带朋友一起来吗？</summary><p>可以各自报名并在问卷里注明，但盲盒的乐趣在于同桌互不相识，我们会尽量把熟人分到不同桌。</p></details>
+  </section>
+
+  <section id="signup">
+    <h2><span class="bar"></span>报名</h2>
+    <p class="lead">九十秒填完。带 * 的必填，其余可跳过。</p>
+    <div class="form-card">
+      <div class="form-err" id="formErr"></div>
+      <form id="signupForm" novalidate>
+        <div class="field">
+          <label>你在成都的哪个区活动？<span class="req"> *</span></label>
+          <select name="district" required>
+            <option value="">请选择（用于就近安排）</option>
+            <option>锦江区</option><option>青羊区</option><option>金牛区</option>
+            <option>武侯区</option><option>成华区</option><option>高新区</option>
+            <option>天府新区</option><option>双流区</option><option>郫都区</option>
+            <option>温江区</option><option>龙泉驿区</option><option>新都区</option>
+            <option>其他</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>你的昵称<span class="req"> *</span></label>
+          <input type="text" name="nickname" maxlength="20" placeholder="现场身份卡会用这个名字" required>
+        </div>
+        <div class="field">
+          <label>年龄段<span class="req"> *</span></label>
+          <div class="chips">
+            <label><input type="radio" name="ageRange" value="20-24"><span class="chip">20–24</span></label>
+            <label><input type="radio" name="ageRange" value="25-28"><span class="chip">25–28</span></label>
+            <label><input type="radio" name="ageRange" value="29-32"><span class="chip">29–32</span></label>
+            <label><input type="radio" name="ageRange" value="33-36"><span class="chip">33–36</span></label>
+            <label><input type="radio" name="ageRange" value="37以上"><span class="chip">37 以上</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label>性别<span class="req"> *</span></label>
+          <div class="chips">
+            <label><input type="radio" name="gender" value="女"><span class="chip">女</span></label>
+            <label><input type="radio" name="gender" value="男"><span class="chip">男</span></label>
+            <label><input type="radio" name="gender" value="不愿透露"><span class="chip">不愿透露</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label>你想参加哪种桌？<span class="req"> *</span></label>
+          <div class="chips">
+            <label><input type="radio" name="tableType" value="男女各半"><span class="chip">男女各半</span></label>
+            <label><input type="radio" name="tableType" value="三男三女"><span class="chip">三男三女</span></label>
+            <label><input type="radio" name="tableType" value="全女生桌"><span class="chip">全女生桌</span></label>
+            <label><input type="radio" name="tableType" value="都可以"><span class="chip">都可以</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label>你最想聊的一个话题是什么？<span class="req"> *</span></label>
+          <textarea name="topic" id="topicInput" maxlength="60" placeholder="一句话，比如：最近在考虑要不要从大厂出来做点自己的事" required></textarea>
+          <div class="counter"><span id="topicCount">0</span> / 30 字</div>
+          <p class="hint">这是全表最重要的一题，配桌和图鉴都靠它。</p>
+        </div>
+        <div class="field">
+          <label>有没有绝对不能接受的情况？<span class="opt">（可跳过）</span></label>
+          <input type="text" name="avoid" maxlength="100" placeholder="如同行、前任、推销、聊工作">
+        </div>
+        <div class="field">
+          <label>你的职业方向<span class="opt">（可跳过）</span></label>
+          <input type="text" name="occupation" maxlength="40" placeholder="比如：产品、设计、自由职业">
+        </div>
+        <div class="field">
+          <label>最近在看的一本书或一部剧<span class="opt">（可跳过）</span></label>
+          <input type="text" name="bookOrShow" maxlength="60" placeholder="图鉴里可能会用到">
+        </div>
+        <div class="field">
+          <label>这是你第一次参加这类活动吗？<span class="req"> *</span></label>
+          <div class="chips">
+            <label><input type="radio" name="firstTime" value="是"><span class="chip">是</span></label>
+            <label><input type="radio" name="firstTime" value="不是"><span class="chip">不是</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label>手机号<span class="req"> *</span></label>
+          <input type="tel" name="phone" maxlength="11" inputmode="numeric" placeholder="11 位手机号" required>
+          <p class="hint">仅组织者可见，用于确认场次和发送图鉴，不会公开，也不会推销。</p>
+        </div>
+        <div class="field">
+          <label>微信号<span class="opt">（选填）</span></label>
+          <input type="text" name="wechat" maxlength="40" placeholder="散场双向互选成功后才交换">
+          <p class="hint">不填也可以，互选成功后组织者会再联系你。</p>
+        </div>
+        <button class="submit" type="submit" id="submitBtn">提交报名</button>
+        <p class="privacy">问卷信息只用于配桌，不对外展示。同一手机号重复提交会更新你的报名，不会重复占座。</p>
+      </form>
+      <div class="success" id="successBox">
+        <div class="big">🍸</div>
+        <h3 id="successTitle">报名成功</h3>
+        <p>组织者确认场次后会联系你。活动前一天 20 点，你会收到酒吧地址、桌号和同桌五个人的人物图鉴。</p>
+        <p>想改信息？用同一手机号重新提交一次即可更新。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+<footer>成都 AI 盲盒饭局 · 六个陌生人，一张为你配的桌子</footer>
+
+<script>
+(function(){
+  var form=document.getElementById('signupForm');
+  var errBox=document.getElementById('formErr');
+  var btn=document.getElementById('submitBtn');
+  var topic=document.getElementById('topicInput');
+  var count=document.getElementById('topicCount');
+  topic.addEventListener('input',function(){
+    count.textContent=[...topic.value.trim()].length;
+    count.parentNode.style.color=[...topic.value.trim()].length>30?'#e88a7a':'';
+  });
+  function showErr(msg){errBox.textContent=msg;errBox.style.display='block';errBox.scrollIntoView({behavior:'smooth',block:'center'});}
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    errBox.style.display='none';
+    var fd=new FormData(form);
+    var data={};
+    ['district','nickname','ageRange','gender','tableType','topic','avoid','occupation','bookOrShow','firstTime','phone','wechat'].forEach(function(k){
+      data[k]=(fd.get(k)||'').toString().trim();
+    });
+    // 前端先校验一遍，给即时反馈；服务器还会再校验
+    if(!data.district)return showErr('请选择所在区');
+    if(!data.nickname)return showErr('请填昵称');
+    if(!data.ageRange)return showErr('请选择年龄段');
+    if(!data.gender)return showErr('请选择性别');
+    if(!data.tableType)return showErr('请选择想参加的桌型');
+    if(!data.topic)return showErr('请写最想聊的一个话题');
+    if([...data.topic].length>30)return showErr('话题请控制在 30 字以内');
+    if(!data.firstTime)return showErr('请选择是否第一次参加');
+    if(!/^1[3-9]\d{9}$/.test(data.phone.replace(/[\s-]/g,'')))return showErr('手机号格式不对，请填 11 位大陆手机号');
+    btn.disabled=true;btn.textContent='提交中…';
+    fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+      .then(function(r){return r.json().then(function(j){return{status:r.status,j:j};});})
+      .then(function(out){
+        if(out.j.ok){
+          form.style.display='none';
+          document.getElementById('successTitle').textContent=out.j.updated?'报名信息已更新':'报名成功';
+          document.getElementById('successBox').style.display='block';
+          document.getElementById('successBox').scrollIntoView({behavior:'smooth',block:'center'});
+        }else{
+          showErr((out.j.errors||[out.j.error||'提交失败，请稍后再试']).join('；'));
+          btn.disabled=false;btn.textContent='提交报名';
+        }
+      })
+      .catch(function(){
+        showErr('网络出错，请稍后再试');
+        btn.disabled=false;btn.textContent='提交报名';
+      });
+  });
+})();
+</script>
+</body>
+</html>

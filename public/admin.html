@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>报名管理 · AI 盲盒饭局</title>
+<style>
+  :root{--bg:#14100d;--card:#241c15;--line:#3a2d20;--text:#f3e9dc;--muted:#b8a58e;--amber:#f0a840;--red:#e88a7a}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+  .wrap{max-width:960px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-size:24px;margin-bottom:6px}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+  input[type=password]{width:100%;max-width:360px;background:#1d1712;border:1px solid var(--line);border-radius:12px;color:var(--text);font-size:16px;padding:13px 14px;outline:none}
+  input[type=password]:focus{border-color:var(--amber)}
+  button{background:linear-gradient(135deg,var(--amber),#d98a24);color:#241505;border:none;font-weight:800;font-size:16px;padding:13px 32px;border-radius:999px;cursor:pointer;margin-top:14px}
+  button.ghost{background:transparent;color:var(--amber);border:1px solid var(--amber);font-weight:700;padding:9px 22px;font-size:14px;margin-top:0}
+  button.danger{background:transparent;color:var(--red);border:1px solid rgba(232,138,122,.6);font-weight:600;padding:5px 14px;font-size:13px;margin-top:0}
+  .err{color:var(--red);font-size:14.5px;margin-top:12px;min-height:22px}
+  .stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 20px;min-width:110px}
+  .stat .n{font-size:28px;font-weight:800;color:var(--amber)}
+  .stat .t{font-size:13px;color:var(--muted)}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+  .toolbar a{display:inline-block;background:linear-gradient(135deg,var(--amber),#d98a24);color:#241505;font-weight:800;text-decoration:none;padding:10px 24px;border-radius:999px;font-size:15px}
+  .table-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:16px}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;white-space:nowrap}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--amber);font-size:13px;background:#1d1712;position:sticky;top:0}
+  td.topic{white-space:normal;min-width:150px}
+  .empty{padding:40px;text-align:center;color:var(--muted)}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>报名管理</h1>
+  <p class="sub">成都 AI 盲盒饭局 · 导出 CSV 后可直接导入配桌台</p>
+
+  <div class="card" id="loginCard">
+    <p style="margin-bottom:14px">输入管理口令登录（服务器环境变量 ADMIN_PASS）。</p>
+    <input type="password" id="password" placeholder="管理口令" autocomplete="current-password">
+    <br><button id="loginBtn">登录</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+
+  <div id="panel" class="hidden">
+    <div class="stats">
+      <div class="stat"><div class="n" id="statTotal">0</div><div class="t">总报名</div></div>
+      <div class="stat"><div class="n" id="statFemale">0</div><div class="t">女</div></div>
+      <div class="stat"><div class="n" id="statMale">0</div><div class="t">男</div></div>
+      <div class="stat"><div class="n" id="statOther">0</div><div class="t">不愿透露</div></div>
+    </div>
+    <div class="toolbar">
+      <a href="/api/admin/export.csv">导出 CSV（导入配桌台）</a>
+      <button class="ghost" id="refreshBtn">刷新</button>
+      <button class="ghost" id="logoutBtn">退出登录</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>昵称</th><th>年龄段</th><th>性别</th><th>桌型</th><th>话题</th><th>回避项</th>
+          <th>职业方向</th><th>书或剧</th><th>第一次</th><th>所在区</th><th>手机号</th><th>微信号</th><th>报名时间</th><th></th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="empty hidden" id="emptyBox">还没有报名。把报名链接发出去吧。</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var loginCard=document.getElementById('loginCard');
+  var panel=document.getElementById('panel');
+  var loginErr=document.getElementById('loginErr');
+
+  function td(text,cls){
+    var el=document.createElement('td');
+    if(cls)el.className=cls;
+    el.textContent=text||''; // textContent 渲染，天然防 XSS
+    return el;
+  }
+  function fmtTime(iso){
+    if(!iso)return '';
+    var d=new Date(iso);
+    if(isNaN(d))return iso;
+    function p(n){return (n<10?'0':'')+n;}
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+  }
+  function load(){
+    fetch('/api/admin/signups').then(function(r){
+      if(r.status===401||r.status===403){loginCard.classList.remove('hidden');panel.classList.add('hidden');return null;}
+      return r.json();
+    }).then(function(j){
+      if(!j)return;
+      loginCard.classList.add('hidden');panel.classList.remove('hidden');
+      document.getElementById('statTotal').textContent=j.total;
+      document.getElementById('statFemale').textContent=j.genderCount['女']||0;
+      document.getElementById('statMale').textContent=j.genderCount['男']||0;
+      document.getElementById('statOther').textContent=j.genderCount['不愿透露']||0;
+      var tbody=document.getElementById('tbody');
+      tbody.innerHTML='';
+      document.getElementById('emptyBox').classList.toggle('hidden',j.signups.length>0);
+      j.signups.forEach(function(s){
+        var tr=document.createElement('tr');
+        tr.appendChild(td(s.nickname));tr.appendChild(td(s.ageRange));tr.appendChild(td(s.gender));
+        tr.appendChild(td(s.tableType));tr.appendChild(td(s.topic,'topic'));tr.appendChild(td(s.avoid));
+        tr.appendChild(td(s.occupation));tr.appendChild(td(s.bookOrShow));tr.appendChild(td(s.firstTime));
+        tr.appendChild(td(s.district));tr.appendChild(td(s.phone));tr.appendChild(td(s.wechat));
+        tr.appendChild(td(fmtTime(s.createdAt)));
+        var op=document.createElement('td');
+        var btn=document.createElement('button');
+        btn.className='danger';btn.textContent='删除';
+        btn.addEventListener('click',function(){
+          if(!confirm('确定删除「'+s.nickname+'」的报名吗？'))return;
+          fetch('/api/admin/signups/'+encodeURIComponent(s.id),{method:'DELETE'})
+            .then(function(r){if(r.ok)load();else alert('删除失败');});
+        });
+        op.appendChild(btn);tr.appendChild(op);
+        tbody.appendChild(tr);
+      });
+    }).catch(function(){loginErr.textContent='网络出错，请刷新重试';});
+  }
+  function login(){
+    var pw=document.getElementById('password').value;
+    loginErr.textContent='';
+    fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})})
+      .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
+      .then(function(out){
+        if(out.ok){document.getElementById('password').value='';load();}
+        else loginErr.textContent=out.j.error||'登录失败';
+      })
+      .catch(function(){loginErr.textContent='网络出错，请稍后再试';});
+  }
+  document.getElementById('loginBtn').addEventListener('click',login);
+  document.getElementById('password').addEventListener('keydown',function(e){if(e.key==='Enter')login();});
+  document.getElementById('refreshBtn').addEventListener('click',load);
+  document.getElementById('logoutBtn').addEventListener('click',function(){
+    fetch('/api/admin/logout',{method:'POST'}).then(function(){
+      panel.classList.add('hidden');loginCard.classList.remove('hidden');
+    });
+  });
+  load(); // 已有 session 时直接进面板；未登录或未启用则停在登录卡并给出提示
+  fetch('/health').then(function(r){return r.json();}).then(function(j){
+    if(!j.adminEnabled)loginErr.textContent='管理页未启用：服务器未设置 ADMIN_PASS 环境变量，设置后重启服务。';
+  }).catch(function(){});
+})();
+</script>
+</body>
+</html>
