@@ -13,6 +13,12 @@
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{background:#fff;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.6;font-weight:600}
+  .topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.96);border-bottom:2px solid var(--line)}
+  .topbar .in{max-width:960px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .logo{font-size:23px;font-weight:800;color:var(--green);white-space:nowrap}
+  .logo small{display:block;font-size:10px;letter-spacing:.42em;color:var(--faint);font-weight:800}
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:800;padding:6px 13px;border:2px solid var(--line);border-radius:999px;background:#fff;color:var(--muted)}
+  .badge b{color:var(--green)}
   .wrap{max-width:960px;margin:0 auto;padding:32px 18px 64px}
   h1{font-size:28px;font-weight:800;margin-bottom:6px}
   .sub{color:var(--muted);font-size:14.5px;margin-bottom:24px}
@@ -49,6 +55,10 @@
 </style>
 </head>
 <body>
+<nav class="topbar"><div class="in">
+  <div class="logo">成都盲盒饭局<small>AI TABLE FOR SIX</small></div>
+  <span class="badge">🛠️ <b>报名管理</b></span>
+</div></nav>
 <div class="wrap">
   <h1>报名管理</h1>
   <p class="sub">成都 AI 盲盒饭局 · 导出 CSV 后可直接导入配桌台</p>
