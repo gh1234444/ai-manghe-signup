@@ -1,0 +1,1 @@
+{"description":"成都 AI 盲盒饭局对外报名站（零依赖 Node.js）","engines":{"node":">=18"},"main":"server.js","name":"ai-manghe-signup","scripts":{"start":"node server.js"},"version":"1.0.0"}
